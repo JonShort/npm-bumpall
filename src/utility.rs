@@ -1,4 +1,4 @@
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use glob::Pattern;
 use std::any::type_name;
 use std::env::current_dir;
@@ -31,6 +31,16 @@ pub struct Args {
     #[arg(short, long)]
     ///Only bumps packages which match the glob pattern provided
     pub include: Option<String>,
+
+    #[arg(long, value_enum)]
+    ///Limit updates to dependencies (prod) or devDependencies (dev)
+    pub only: Option<DependencyKind>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum DependencyKind {
+    Prod,
+    Dev,
 }
 
 #[derive(PartialEq, Eq, Debug)]
@@ -44,6 +54,7 @@ pub struct Config {
     pub additional_install_args: Vec<String>,
     pub current_dir_name: Option<String>,
     pub include_glob: Option<Pattern>,
+    pub only: Option<DependencyKind>,
     pub is_dry_run: bool,
     pub is_patch_mode: bool,
     pub stderr_method: Stdio,
@@ -67,7 +78,7 @@ impl PartialEq for Config {
         let u = self.upgrade_style == other.upgrade_style;
         let i = self.include_glob == other.include_glob;
 
-        a && cdr && dr && pm && e && o && u && i
+        a && cdr && dr && pm && e && o && u && i && self.only == other.only
     }
 }
 
@@ -112,6 +123,7 @@ impl Config {
             additional_install_args,
             current_dir_name,
             include_glob,
+            only: args.only,
             is_dry_run: !args.update,
             is_patch_mode: args.patch,
             stderr_method,
@@ -151,6 +163,7 @@ mod config_tests {
             additional_install_args: vec![],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: None,
+            only: None,
             is_dry_run: true,
             is_patch_mode: false,
             stderr_method: Stdio::null(),
@@ -172,6 +185,7 @@ mod config_tests {
             additional_install_args: vec![],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: None,
+            only: None,
             is_dry_run: true,
             is_patch_mode: false,
             stderr_method: Stdio::null(),
@@ -193,6 +207,7 @@ mod config_tests {
             additional_install_args: vec![String::from("--legacy-peer-deps")],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: None,
+            only: None,
             is_dry_run: true,
             is_patch_mode: false,
             stderr_method: Stdio::null(),
@@ -215,6 +230,7 @@ mod config_tests {
             additional_install_args: vec![],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: None,
+            only: None,
             is_dry_run: true,
             is_patch_mode: false,
             stderr_method: Stdio::inherit(),
@@ -236,6 +252,7 @@ mod config_tests {
             additional_install_args: vec![],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: None,
+            only: None,
             is_dry_run: false,
             is_patch_mode: false,
             stderr_method: Stdio::null(),
@@ -256,6 +273,7 @@ mod config_tests {
             additional_install_args: vec![],
             current_dir_name: Some(String::from("test_files")),
             include_glob: None,
+            only: None,
             is_dry_run: true,
             is_patch_mode: false,
             stderr_method: Stdio::null(),
@@ -279,6 +297,7 @@ mod config_tests {
             additional_install_args: vec![],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: None,
+            only: None,
             is_dry_run: true,
             is_patch_mode: true,
             stderr_method: Stdio::null(),
@@ -300,6 +319,7 @@ mod config_tests {
             additional_install_args: vec![],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: Some(Pattern::new("hello").unwrap()),
+            only: None,
             is_dry_run: true,
             is_patch_mode: false,
             stderr_method: Stdio::null(),
@@ -314,6 +334,7 @@ mod config_tests {
     fn handles_combo_args() {
         let args_a = Args {
             update: true,
+            only: Some(DependencyKind::Prod),
             include: Some(String::from(".*")),
             latest: true,
             legacy_peer_deps: true,
@@ -325,6 +346,7 @@ mod config_tests {
             additional_install_args: vec![String::from("--legacy-peer-deps")],
             current_dir_name: Some(String::from("npm-bumpall")),
             include_glob: Some(Pattern::new(".*").unwrap()),
+            only: Some(DependencyKind::Prod),
             is_dry_run: false,
             is_patch_mode: true,
             stderr_method: Stdio::inherit(),

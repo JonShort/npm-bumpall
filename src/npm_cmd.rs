@@ -1,7 +1,21 @@
 use serde_json::{Map, Value};
 use std::{error::Error, fs, process};
 
-use crate::utility::Config;
+use crate::utility::{Config, DependencyKind};
+
+pub fn dependency_names(kind: DependencyKind) -> Result<Map<String, Value>, Box<dyn Error>> {
+    let section = match kind {
+        DependencyKind::Prod => "dependencies",
+        DependencyKind::Dev => "devDependencies",
+    };
+    let mut manifest: Map<String, Value> =
+        serde_json::from_str(&fs::read_to_string("package.json")?)?;
+    match manifest.remove(section) {
+        Some(Value::Object(deps)) => Ok(deps),
+        None => Ok(Map::new()),
+        _ => Err(format!("Invalid {} in package.json", section).into()),
+    }
+}
 
 #[cfg(windows)]
 pub const NPM: &str = "npm.cmd";
