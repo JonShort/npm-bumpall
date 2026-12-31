@@ -18,6 +18,14 @@ pub const NPM: &str = "npm";
 
 fn main() {
     let config = Config::create_config();
+    let dependencies = config
+        .only
+        .map(npm_cmd::dependency_names)
+        .transpose()
+        .unwrap_or_else(|err| {
+            eprintln!("Could not read dependencies from package.json: {}", err);
+            process::exit(70)
+        });
 
     print_message("Checking for outdated packages...", &MAGNIFYING_GLASS);
 
@@ -31,7 +39,11 @@ fn main() {
         .iter()
         .filter_map(|&s| match Package::new(s.into(), &config) {
             Ok(pkg) => {
-                if pkg.skip {
+                if pkg.skip
+                    || dependencies
+                        .as_ref()
+                        .is_some_and(|deps| !deps.contains_key(&pkg.name))
+                {
                     return None;
                 }
 

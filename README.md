@@ -31,6 +31,11 @@ _To accept these updates, pass the `-u` or `--update` flag_
 
 `--verbose` | `-v` - include all possible messages in console output (e.g. warnings from npm itself)
 
+`--only prod` or `--only dev` - restrict the preview and updates to packages in
+`dependencies` or `devDependencies` respectively. Combine with `--include` to
+filter the selected section by name. For example, `npm-bumpall --only dev -u`
+updates only development dependencies.
+
 ## Compiling
 _Generate a release build_
 ```bash
